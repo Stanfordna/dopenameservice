@@ -1,0 +1,101 @@
+---
+const ideas = [
+  {
+    title: 'Bookmark inbox',
+    brief: 'Import a browser bookmark export and build a keyboard-first inbox for tagging and finding saved links.',
+    source: 'Ask HN: Storing and Organizing Bookmarks?',
+    itemId: 32531465,
+    domains: ['linkforage.com', 'tabharvest.dev', 'bookmarkburrow.com'],
+  },
+  {
+    title: 'Plan meals from your pantry',
+    brief: 'Enter five ingredients and generate a three-meal plan from a small recipe catalog, with a list of what to buy.',
+    source: 'Ask HN: What interesting problems are you working on?',
+    itemId: 22174828,
+    domains: ['pantrydraft.com', 'shelfskillet.com', 'mealrelay.dev'],
+  },
+  {
+    title: 'Study timer with a session journal',
+    brief: 'Start a focus session, jot down what you finished, and chart how much time each course got this week.',
+    source: 'Show HN: A minimalist web timer for focus and time tracking',
+    itemId: 44095176,
+    domains: ['studystride.dev', 'focusfolio.com', 'sessionplot.dev'],
+  },
+  {
+    title: 'Campus commute map',
+    brief: 'Compare scheduled travel times from three neighborhoods to campus using one local transit feed.',
+    source: 'Show HN: I built a transit travel time map',
+    itemId: 36847960,
+    domains: ['campusloop.dev', 'stopscout.com', 'commutecanvas.com'],
+  },
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Small software projects inspired by Hacker News, with domain name ideas for each." />
+    <title>Dope Name Service</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Dope Name Service</h1>
+        <p>Find a project to build and a name to build it under.</p>
+      </header>
+
+      {ideas.map(({ title, brief, source, itemId, domains }) => (
+        <article>
+          <h2>{title}</h2>
+          <p>{brief}</p>
+          <a href={`https://news.ycombinator.com/item?id=${itemId}`}>{source}</a>
+          <h3>Candidate domains</h3>
+          <ul>
+            {domains.map((domain) => <li>{domain}</li>)}
+          </ul>
+        </article>
+      ))}
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #f8f6ef;
+    color: #1d2924;
+    font: 1rem/1.6 system-ui, sans-serif;
+  }
+
+  main {
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 3rem);
+  }
+
+  h1, h2, h3 {
+    line-height: 1.2;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    margin-block-end: 0;
+  }
+
+  article {
+    margin-block-start: 1.5rem;
+    border-block-start: 1px solid #abae9e;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: #25553b;
+  }
+
+  ul {
+    padding-inline-start: 1.25rem;
+    font-family: ui-monospace, monospace;
+  }
+</style>
