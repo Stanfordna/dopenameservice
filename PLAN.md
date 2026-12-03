@@ -1,9 +1,40 @@
-# Dope Name Service demo plan
+# Dope Name Service Demo Plan
 
-Help university students find a coding project for their portfolio and a domain name they would want to use.
+Help university students find a portfolio project and a memorable domain name for it.
 
-1. **Find project ideas on Hacker News.** Pull a small batch from Ask HN and Show HN. Filter for ideas a student could scope and build, then show a brief and a link to the source on the Astro page.
-2. **Suggest names and close alternatives.** Give each project a few memorable names. Treat name generation as a black box for now. Try alternate endings and readable domain hacks when a first choice is unavailable or expensive.
-3. **Check availability and prices with Name.com.** Use Check Availability for exact suggestions and Get Pricing for available names. Show registration and renewal prices side by side and let students sort by either. Consider Search when we need more alternatives.
+## 1. Find project inspiration on Hacker News
 
-Use Astro for the page and JavaScript for the server-side Name.com calls. Keep the API token on the server.
+- Fetch up to five recent story IDs from the Ask HN and Show HN feeds:
+  - `https://hacker-news.firebaseio.com/v0/askstories.json`
+  - `https://hacker-news.firebaseio.com/v0/showstories.json`
+- Fetch each selected story from `https://hacker-news.firebaseio.com/v0/item/{id}.json`.
+- Keep a small, hand-curated set of student-sized project briefs linked to their original discussions. Later, filter fetched stories and generate briefs with an LLM.
+
+## 2. Suggest project and domain names
+
+- Start with hardcoded domain candidates for each curated project. Explore verb+noun, noun+verb, and noun+noun combinations.
+- Try alternate TLDs and readable domain hacks as close alternatives. Later, replace the data with a name-generation function.
+- Add a configurable maximum-price filter for registration and renewal prices.
+
+## 3. Check availability and prices with Name.com CORE
+
+**V1 — Suggest names, then check them**
+
+- Check the suggested names with `POST /core/v1/domains:checkAvailability`.
+- For available candidates, get registration and renewal prices with `GET /core/v1/domains/{domainName}:getPricing`.
+- Show both prices, allow sorting by either, and link to Name.com to purchase. The demo will not register domains itself.
+
+**V2 — Search availability first**
+
+- Search for available names with `POST /core/v1/domains:search`, using a keyword and optional `tldFilter`.
+- Compare standard TLD prices with `GET /core/v1/tldpricing` to find affordable alternatives.
+- Reuse lookup results so repeated visits do not repeat the same API calls; use availability to guide or narrow suggestions.
+
+## Infrastructure
+
+- Host the Astro site on Vercel and use `dns.nicholasstanford.dev` as its public address. The Name.com CNAME is configured; verify the domain resolves to the Vercel project.
+- Keep the Name.com username and token in Vercel environment variables, available only to server-side code.
+
+## Current status
+
+The Astro page fetches Hacker News stories at build time but currently uses curated project briefs and domain suggestions. Name.com integration, caching, price filtering, and purchase links are not implemented. Keep API credentials server-side.
