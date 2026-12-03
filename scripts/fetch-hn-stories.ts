@@ -36,20 +36,30 @@ function isReadableStory(value: unknown): value is ReadableStory {
 }
 
 try {
-  // askstories.json returns an array of zero or more story IDs.
-  const ids = await fetchJson('askstories.json') as number[]
+  // Each endpoint returns an array of zero or more story IDs.
+  const askStoryIds = await fetchJson('askstories.json') as number[]
+  const showStoryIds = await fetchJson('showstories.json') as number[]
 
-  const stories = await Promise.all(
-    // fetch HN post (story) with each id
-    ids.slice(0, batchSize).map((id) => fetchJson(`item/${id}.json`)),
-  )
+  const [askStories, showStories] = await Promise.all([
+    Promise.all(
+      // Fetch each Ask HN story.
+      askStoryIds.slice(0, batchSize).map((id) => fetchJson(`item/${id}.json`)),
+    ),
+    Promise.all(
+      // Fetch each Show HN story.
+      showStoryIds.slice(0, batchSize).map((id) => fetchJson(`item/${id}.json`)),
+    ),
+  ])
 
-  for (const { id, title } of stories.filter(isReadableStory)) {
-    // log each HN story title and its discussion page URL
-    console.log(`${title}\n${hnPageBaseUrl}/item?id=${id}\n`)
+  for (const { id, title } of askStories.filter(isReadableStory)) {
+    console.log(`Ask HN: ${title}\n${hnPageBaseUrl}/item?id=${id}\n`)
+  }
+
+  for (const { id, title } of showStories.filter(isReadableStory)) {
+    console.log(`Show HN: ${title}\n${hnPageBaseUrl}/item?id=${id}\n`)
   }
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error)
-  console.error('Could not fetch Ask HN stories:', message)
+  console.error('Could not fetch HN stories:', message)
   process.exitCode = 1
 }
