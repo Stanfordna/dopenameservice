@@ -1,2 +1,5 @@
-# dopenameservice
-Discover project ideas on Hacker News and find available domain names with the Name.com API.
+# Dope Name Service
+
+Find project ideas on Hacker News and check available domain names with the Name.com CORE API.
+
+Planned site: dns.nicholasstanford.dev.
