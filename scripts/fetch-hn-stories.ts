@@ -1,3 +1,7 @@
+/**
+ * Fetch up to five Ask HN stories and five Show HN stories.
+ * Run with `node scripts/fetch-hn-stories.ts` from the project root.
+ */
 const apiBaseUrl = 'https://hacker-news.firebaseio.com/v0'
 const hnPageBaseUrl = 'https://news.ycombinator.com'
 const batchSize = 5
@@ -18,12 +22,14 @@ function isStoryId(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 }
 
-type ReadableStory = {
+export type HnStory = {
   id: number
   title: string
+  source: 'Ask HN' | 'Show HN'
+  url: string
 }
 
-function isReadableStory(value: unknown): value is ReadableStory {
+function isReadableStory(value: unknown): value is { id: number; title: string } {
   if (typeof value !== 'object' || value === null) return false
 
   return (
@@ -35,7 +41,7 @@ function isReadableStory(value: unknown): value is ReadableStory {
   )
 }
 
-try {
+export async function fetchHnStories(): Promise<{ askStories: HnStory[]; showStories: HnStory[] }> {
   // Each endpoint returns an array of zero or more story IDs.
   const askStoryIds = await fetchJson('askstories.json') as number[]
   const showStoryIds = await fetchJson('showstories.json') as number[]
@@ -51,15 +57,29 @@ try {
     ),
   ])
 
-  for (const { id, title } of askStories.filter(isReadableStory)) {
-    console.log(`Ask HN: ${title}\n${hnPageBaseUrl}/item?id=${id}\n`)
+  return {
+    askStories: askStories.filter(isReadableStory).map((story) => ({
+      ...story,
+      source: 'Ask HN',
+      url: `${hnPageBaseUrl}/item?id=${story.id}`,
+    })),
+    showStories: showStories.filter(isReadableStory).map((story) => ({
+      ...story,
+      source: 'Show HN',
+      url: `${hnPageBaseUrl}/item?id=${story.id}`,
+    })),
   }
+}
 
-  for (const { id, title } of showStories.filter(isReadableStory)) {
-    console.log(`Show HN: ${title}\n${hnPageBaseUrl}/item?id=${id}\n`)
+if (import.meta.main) {
+  try {
+    const { askStories, showStories } = await fetchHnStories()
+    for (const story of [...askStories, ...showStories]) {
+      console.log(`${story.source}: ${story.title}\n${story.url}\n`)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('Could not fetch HN stories:', message)
+    process.exitCode = 1
   }
-} catch (error) {
-  const message = error instanceof Error ? error.message : String(error)
-  console.error('Could not fetch HN stories:', message)
-  process.exitCode = 1
 }
