@@ -1,34 +1,10 @@
 ---
-const ideas = [
-  {
-    title: 'Bookmark inbox',
-    brief: 'Import a browser bookmark export and build a keyboard-first inbox for tagging and finding saved links.',
-    source: 'Ask HN: Storing and Organizing Bookmarks?',
-    itemId: 32531465,
-    domains: ['linkforage.com', 'tabharvest.dev', 'bookmarkburrow.com'],
-  },
-  {
-    title: 'Plan meals from your pantry',
-    brief: 'Enter five ingredients and generate a three-meal plan from a small recipe catalog, with a list of what to buy.',
-    source: 'Ask HN: What interesting problems are you working on?',
-    itemId: 22174828,
-    domains: ['pantrydraft.com', 'shelfskillet.com', 'mealrelay.dev'],
-  },
-  {
-    title: 'Study timer with a session journal',
-    brief: 'Start a focus session, jot down what you finished, and chart how much time each course got this week.',
-    source: 'Show HN: A minimalist web timer for focus and time tracking',
-    itemId: 44095176,
-    domains: ['studystride.dev', 'focusfolio.com', 'sessionplot.dev'],
-  },
-  {
-    title: 'Campus commute map',
-    brief: 'Compare scheduled travel times from three neighborhoods to campus using one local transit feed.',
-    source: 'Show HN: I built a transit travel time map',
-    itemId: 36847960,
-    domains: ['campusloop.dev', 'stopscout.com', 'commutecanvas.com'],
-  },
-]
+import { fetchHnStories } from '../../scripts/fetch-hn-stories'
+import { getProjectIdeas } from '../../scripts/get-project-ideas'
+import { domainSuggestions } from '../../scripts/generate-domain-suggestions'
+
+const fetchedStories = await fetchHnStories()
+const ideas = await getProjectIdeas(fetchedStories)
 ---
 
 <!doctype html>
@@ -37,65 +13,190 @@ const ideas = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Small software projects inspired by Hacker News, with domain name ideas for each." />
+    <meta name="theme-color" content="#171b22" />
     <title>Dope Name Service</title>
   </head>
   <body>
     <main>
       <header>
+        <p class="eyebrow">PROJECT PROMPTS · FROM HACKER NEWS</p>
         <h1>Dope Name Service</h1>
-        <p>Find a project to build and a name to build it under.</p>
+        <p class="intro">Find a project worth building. Then give it a name of its own.</p>
       </header>
 
-      {ideas.map(({ title, brief, source, itemId, domains }) => (
-        <article>
-          <h2>{title}</h2>
-          <p>{brief}</p>
-          <a href={`https://news.ycombinator.com/item?id=${itemId}`}>{source}</a>
-          <h3>Candidate domains</h3>
-          <ul>
-            {domains.map((domain) => <li>{domain}</li>)}
-          </ul>
-        </article>
-      ))}
+      <section class="idea-grid" aria-label="Project ideas">
+        {ideas.map(({ title, brief, source, itemId }, index) => {
+          const suggestions = domainSuggestions[itemId as keyof typeof domainSuggestions] ?? []
+          return (
+          <article class="idea-card">
+            <span class="card-index">0{index + 1}</span>
+            <h2>{title}</h2>
+            <p>{brief}</p>
+            <a href={`https://news.ycombinator.com/item?id=${itemId}`}>
+              Read the HN discussion <span aria-hidden="true">↗</span>
+            </a>
+            <span class="source-label">{source}</span>
+            <ul class="domain-list" aria-label="Suggested domain names">
+              {suggestions.map(({ domain, pattern }) => (
+                <li><span>{domain}</span><small>{pattern}</small></li>
+              ))}
+            </ul>
+          </article>
+          )
+        })}
+      </section>
     </main>
   </body>
 </html>
 
 <style>
+  :global(*) {
+    box-sizing: border-box;
+  }
+
   body {
     margin: 0;
-    background: #f8f6ef;
-    color: #1d2924;
-    font: 1rem/1.6 system-ui, sans-serif;
+    background: #171b22;
+    color: #f1f3f6;
+    font: 1rem/1.6 'DM Sans', system-ui, sans-serif;
   }
 
   main {
-    max-width: 44rem;
+    max-width: 72rem;
     margin-inline: auto;
-    padding: clamp(1rem, 4vw, 3rem);
+    padding: clamp(2rem, 7vw, 6rem) clamp(1.25rem, 5vw, 4rem);
   }
 
-  h1, h2, h3 {
+  header {
+    max-width: 48rem;
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+
+  h1, h2 {
     line-height: 1.2;
   }
 
   h1 {
-    font-size: clamp(2.5rem, 8vw, 4rem);
-    margin-block-end: 0;
+    max-width: 12ch;
+    margin: 0;
+    font-size: clamp(3rem, 8vw, 6.25rem);
+    letter-spacing: -0.065em;
   }
 
-  article {
-    margin-block-start: 1.5rem;
-    border-block-start: 1px solid #abae9e;
+  .eyebrow {
+    margin: 0 0 1rem;
+    color: #ff9b55;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .intro {
+    max-width: 34rem;
+    margin: 1.25rem 0 0;
+    color: #aeb8c7;
+    font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  }
+
+  .idea-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+  }
+
+  .idea-card {
+    display: flex;
+    min-height: 19rem;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(1.4rem, 3vw, 2rem);
+    border: 1px solid #343b46;
+    border-radius: 1rem;
+    background: #222832;
     overflow-wrap: anywhere;
   }
 
-  a {
-    color: #25553b;
+  .card-index {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: #18385a;
+    color: #80bfff;
+    font-size: 0.8rem;
+    font-weight: 700;
   }
 
-  ul {
-    padding-inline-start: 1.25rem;
+  h2 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+    letter-spacing: -0.025em;
+  }
+
+  .idea-card p {
+    margin: 0;
+    color: #b8c1ce;
+  }
+
+  .idea-card a {
+    margin-top: 1.5rem;
+    color: #83bdff;
+    font-weight: 650;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+  }
+
+  .idea-card a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .idea-card a span {
+    color: #ff9b55;
+  }
+
+  .source-label {
+    margin-top: auto;
+    padding-top: 1.25rem;
+    color: #8793a2;
+    font-size: 0.75rem;
+  }
+
+  .domain-list {
+    display: grid;
+    width: 100%;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .domain-list li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #343b46;
+    border-radius: 0.6rem;
+    background: #1a2029;
     font-family: ui-monospace, monospace;
+  }
+
+  .domain-list small {
+    color: #ff9b55;
+    font-family: system-ui, sans-serif;
+    font-size: 0.7rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .idea-card {
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+
+    .idea-card:hover {
+      transform: translateY(-3px);
+      border-color: #536579;
+    }
   }
 </style>
