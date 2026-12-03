@@ -1,10 +1,11 @@
 ---
 import { fetchHnStories } from '../../scripts/fetch-hn-stories'
 import { getProjectIdeas } from '../../scripts/get-project-ideas'
-import { domainSuggestions } from '../../scripts/generate-domain-suggestions'
+import { generateDomainSuggestions } from '../../scripts/generate-domain-suggestions'
 
 const fetchedStories = await fetchHnStories()
 const ideas = await getProjectIdeas(fetchedStories)
+const generatedSuggestions = generateDomainSuggestions(ideas)
 ---
 
 <!doctype html>
@@ -26,7 +27,7 @@ const ideas = await getProjectIdeas(fetchedStories)
 
       <section class="idea-grid" aria-label="Project ideas">
         {ideas.map(({ title, brief, source, itemId }, index) => {
-          const suggestions = domainSuggestions[itemId as keyof typeof domainSuggestions] ?? []
+          const suggestions = generatedSuggestions.find((result) => result.itemId === itemId)?.suggestions ?? []
           return (
           <article class="idea-card">
             <span class="card-index">0{index + 1}</span>
