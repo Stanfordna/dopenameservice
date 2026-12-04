@@ -1,11 +1,7 @@
 ---
-import { fetchHnStories } from '../../scripts/fetch-hn-stories'
-import { getProjectIdeas } from '../../scripts/get-project-ideas'
-import { generateDomainSuggestions } from '../../scripts/generate-domain-suggestions'
+import snapshot from '../data/project-snapshot.json'
 
-const fetchedStories = await fetchHnStories()
-const ideas = await getProjectIdeas(fetchedStories)
-const generatedSuggestions = generateDomainSuggestions(ideas)
+const ideas = snapshot.ideas
 ---
 
 <!doctype html>
@@ -20,35 +16,224 @@ const generatedSuggestions = generateDomainSuggestions(ideas)
   <body>
     <main>
       <header>
-        <p class="page-kicker">PROJECT IDEAS · FROM HACKER NEWS</p>
+        <p class="page-kicker">PROJECT INSPIRATION · FROM HACKER NEWS</p>
         <h1>Dope Name Service</h1>
         <p class="intro">Find a project worth building. Then give it a name of its own.</p>
       </header>
 
-      <section class="idea-grid" aria-label="Project ideas">
-        {ideas.map(({ title, brief, source, itemId }, index) => {
-          const suggestions = generatedSuggestions.find((result) => result.itemId === itemId)?.suggestions ?? []
+      <section class="price-filter" aria-label="Price filter">
+        <div class="price-filter-field">
+          <label for="maximum-price">Maximum first-year price</label>
+          <div><span>$</span><input id="maximum-price" type="number" min="0" step="1" placeholder="Any price" /></div>
+        </div>
+        <div class="price-filter-field">
+          <label for="maximum-renewal-price">Maximum renewal price</label>
+          <div><span>$</span><input id="maximum-renewal-price" type="number" min="0" step="1" placeholder="Any price" /></div>
+        </div>
+        <p>Available names above either price limit will be hidden.</p>
+      </section>
+
+      <div class="refresh-controls">
+        <button id="refresh-ideas" class="check-button" type="button">Generate fresh ideas</button>
+        <span id="refresh-status" role="status" aria-live="polite">The saved demo snapshot loads by default.</span>
+      </div>
+
+      <section class="idea-grid" id="idea-grid" aria-label="Project ideas">
+        {ideas.map(({ title, brief, itemId, url, hnTitle, source, suggestions }, index) => {
           return (
-          <article class="idea-card">
-            <span class="card-index">0{index + 1}</span>
+          <article class="idea-card" data-project-card data-item-id={itemId}>
+            <span class="card-index">{String(index + 1).padStart(2, '0')}</span>
             <h2>{title}</h2>
             <p>{brief}</p>
-            <a href={`https://news.ycombinator.com/item?id=${itemId}`}>
+            <a href={url}>
               Read the HN discussion <span aria-hidden="true">↗</span>
             </a>
-            <span class="source-label">{source}</span>
+            <span class="source-label">{source}: {hnTitle}</span>
             <ul class="domain-list" aria-label="Suggested domain names">
-              {suggestions.map(({ domain, pattern }) => (
-                <li><span>{domain}</span><small>{pattern}</small></li>
+              {suggestions.map(({ domain }) => (
+                <li data-domain-row data-domain={domain}>
+                  <span class="domain-name">{domain}</span>
+                  <span class="domain-result" aria-live="polite"></span>
+                </li>
               ))}
             </ul>
+            {suggestions.length > 0 ? (
+              <button class="check-button" type="button" data-check-domains>Check availability</button>
+            ) : (
+              <p class="suggestions-placeholder">Domain suggestions will be added later.</p>
+            )}
           </article>
           )
         })}
       </section>
+      <nav class="pagination" aria-label="Project idea pages">
+        <label for="page-size">Results per page</label>
+        <select id="page-size">
+          <option value="3">3</option>
+          <option value="5">5</option>
+          <option value="10">10</option>
+        </select>
+        <button type="button" id="previous-page" aria-label="Previous page">Previous</button>
+        <span id="page-status" aria-live="polite"></span>
+        <button type="button" id="next-page" aria-label="Next page">Next</button>
+      </nav>
     </main>
   </body>
 </html>
+
+<script>
+  type DomainResult = {
+    domainName?: string
+    purchasable?: boolean
+    purchasePrice?: number
+    premium?: boolean
+    reason?: string
+    pricing?: { registrationPrice?: number; renewalPrice?: number; purchasePrice?: number }
+  }
+
+  const formatPrice = (amount: number | undefined) =>
+    typeof amount === 'number' ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount) : 'Price unavailable'
+
+  async function checkCardAvailability(card: HTMLElement, button: HTMLButtonElement) {
+      const rows = [...card.querySelectorAll<HTMLElement>('[data-domain-row]')]
+      button.disabled = true
+      button.textContent = 'Checking…'
+      rows.forEach((row) => { row.querySelector<HTMLElement>('.domain-result')!.textContent = 'Checking…' })
+      try {
+        const response = await fetch('/api/domain-availability', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domainNames: rows.map((row) => row.dataset.domain) }),
+        })
+        const body = await response.json()
+        if (!response.ok) throw new Error(body.error ?? 'Availability check failed.')
+        const results: DomainResult[] = body.results ?? []
+        for (const row of rows) {
+          const domain = row.dataset.domain
+          const result = results.find((item) => item.domainName?.toLowerCase() === domain?.toLowerCase())
+          const output = row.querySelector<HTMLElement>('.domain-result')!
+          if (!result?.purchasable) {
+            output.textContent = 'Unavailable'
+            row.dataset.available = 'false'
+            continue
+          }
+          const registration = result.pricing?.registrationPrice ?? result.pricing?.purchasePrice ?? result.purchasePrice
+          const renewal = result.pricing?.renewalPrice
+          row.dataset.available = 'true'
+          row.dataset.price = String(registration ?? '')
+          row.dataset.renewalPrice = String(renewal ?? '')
+          output.textContent = `Available · ${formatPrice(registration)} first year · ${formatPrice(renewal)} renewal`
+          let buyLink = row.querySelector<HTMLAnchorElement>('.buy-link')
+          if (!buyLink) {
+            buyLink = document.createElement('a')
+            buyLink.className = 'buy-link'
+            buyLink.target = '_blank'
+            buyLink.rel = 'noopener noreferrer'
+            buyLink.textContent = 'View on Name.com ↗'
+            row.append(buyLink)
+          }
+          buyLink.href = `https://www.name.com/domain/search/${encodeURIComponent(domain ?? '')}`
+        }
+        applyPriceFilters()
+      } catch (error) {
+        rows.forEach((row) => { row.querySelector<HTMLElement>('.domain-result')!.textContent = error instanceof Error ? error.message : 'Could not check availability.' })
+      } finally {
+        button.disabled = false
+        button.textContent = 'Check again'
+      }
+  }
+
+  document.querySelector('#idea-grid')?.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const button = target.closest<HTMLButtonElement>('[data-check-domains]')
+    const card = button?.closest<HTMLElement>('[data-project-card]')
+    if (button && card) void checkCardAvailability(card, button)
+  })
+
+  const maximumPrice = document.querySelector<HTMLInputElement>('#maximum-price')
+  const maximumRenewalPrice = document.querySelector<HTMLInputElement>('#maximum-renewal-price')
+  function isWithinPriceLimit(input: HTMLInputElement | null, price: number) {
+    if (!input || input.value === '') return true
+    const maximum = Number(input.value)
+    return !Number.isFinite(maximum) || !Number.isFinite(price) || price <= maximum
+  }
+  function applyPriceFilters() {
+    document.querySelectorAll<HTMLElement>('[data-domain-row][data-available="true"]').forEach((row) => {
+      const registrationPrice = Number(row.dataset.price)
+      const renewalPrice = Number(row.dataset.renewalPrice)
+      row.hidden = !isWithinPriceLimit(maximumPrice, registrationPrice) || !isWithinPriceLimit(maximumRenewalPrice, renewalPrice)
+    })
+  }
+  maximumPrice?.addEventListener('input', applyPriceFilters)
+  maximumRenewalPrice?.addEventListener('input', applyPriceFilters)
+
+  const projectCards = [...document.querySelectorAll<HTMLElement>('[data-project-card]')]
+  const pageSizeSelect = document.querySelector<HTMLSelectElement>('#page-size')
+  const pageStatus = document.querySelector<HTMLElement>('#page-status')
+  const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')
+  const nextPage = document.querySelector<HTMLButtonElement>('#next-page')
+  let currentPage = 1
+
+  const refreshButton = document.querySelector<HTMLButtonElement>('#refresh-ideas')
+  const refreshStatus = document.querySelector<HTMLElement>('#refresh-status')
+  refreshButton?.addEventListener('click', async () => {
+    refreshButton.disabled = true
+    refreshButton.textContent = 'Generating…'
+    if (refreshStatus) refreshStatus.textContent = 'Fetching Hacker News stories and asking Gemini for suitable projects…'
+    try {
+      const response = await fetch('/api/generate-ideas', { method: 'POST' })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.error ?? 'Could not generate fresh ideas.')
+      const grid = document.querySelector<HTMLElement>('#idea-grid')!
+      grid.replaceChildren(...body.ideas.map((idea: { itemId: number; title: string; brief: string; url: string; source: string; hnTitle: string; suggestions: { domain: string }[] }, index: number) => {
+        const card = document.createElement('article'); card.className = 'idea-card'; card.dataset.projectCard = ''; card.dataset.itemId = String(idea.itemId)
+        const badge = document.createElement('span'); badge.className = 'card-index'; badge.textContent = String(index + 1).padStart(2, '0')
+        const title = document.createElement('h2'); title.textContent = idea.title
+        const brief = document.createElement('p'); brief.textContent = idea.brief
+        const link = document.createElement('a'); link.href = idea.url; link.textContent = 'Read the HN discussion ↗'
+        const source = document.createElement('span'); source.className = 'source-label'; source.textContent = `${idea.source}: ${idea.hnTitle}`
+        const list = document.createElement('ul'); list.className = 'domain-list'; list.setAttribute('aria-label', 'Suggested domain names')
+        for (const suggestion of idea.suggestions ?? []) { const row = document.createElement('li'); row.dataset.domainRow = ''; row.dataset.domain = suggestion.domain; const name = document.createElement('span'); name.className = 'domain-name'; name.textContent = suggestion.domain; const result = document.createElement('span'); result.className = 'domain-result'; result.setAttribute('aria-live', 'polite'); row.append(name, result); list.append(row) }
+        const check = document.createElement('button'); check.type = 'button'; check.className = 'check-button'; check.dataset.checkDomains = ''; check.textContent = 'Check availability'
+        card.append(badge, title, brief, link, source, list, check)
+        return card
+      }))
+      projectCards.splice(0, projectCards.length, ...grid.querySelectorAll<HTMLElement>('[data-project-card]'))
+      currentPage = 1; renderPage()
+      if (refreshStatus) refreshStatus.textContent = 'Fresh ideas generated for this visit. The saved snapshot is unchanged.'
+    } catch (error) {
+      if (refreshStatus) refreshStatus.textContent = error instanceof Error ? error.message : 'Could not generate fresh ideas.'
+    } finally { refreshButton.disabled = false; refreshButton.textContent = 'Generate fresh ideas' }
+  })
+
+  function renderPage() {
+    const pageSize = Number(pageSizeSelect?.value ?? 3)
+    const pageCount = Math.max(1, Math.ceil(projectCards.length / pageSize))
+    currentPage = Math.min(currentPage, pageCount)
+    const firstCardIndex = (currentPage - 1) * pageSize
+    projectCards.forEach((card, index) => {
+      card.hidden = index < firstCardIndex || index >= firstCardIndex + pageSize
+    })
+    if (pageStatus) pageStatus.textContent = `Page ${currentPage} of ${pageCount} · ${projectCards.length} results`
+    if (previousPage) previousPage.disabled = currentPage === 1
+    if (nextPage) nextPage.disabled = currentPage === pageCount
+  }
+
+  previousPage?.addEventListener('click', () => {
+    currentPage -= 1
+    renderPage()
+  })
+  nextPage?.addEventListener('click', () => {
+    currentPage += 1
+    renderPage()
+  })
+  pageSizeSelect?.addEventListener('change', () => {
+    currentPage = 1
+    renderPage()
+  })
+  renderPage()
+</script>
 
 <style>
   :global(*) {
@@ -101,13 +286,25 @@ const generatedSuggestions = generateDomainSuggestions(ideas)
 
   .idea-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
     gap: 1rem;
+  }
+
+  .refresh-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    color: #aeb8c7;
+  }
+
+  @media (max-width: 36rem) {
+    .refresh-controls { align-items: flex-start; flex-direction: column; }
   }
 
   .idea-card {
     display: flex;
-    min-height: 19rem;
+    min-height: 28rem;
     flex-direction: column;
     align-items: flex-start;
     padding: clamp(1.4rem, 3vw, 2rem);
@@ -116,6 +313,8 @@ const generatedSuggestions = generateDomainSuggestions(ideas)
     background: #222832;
     overflow-wrap: anywhere;
   }
+
+  .idea-card[hidden] { display: none; }
 
   .card-index {
     display: grid;
@@ -157,8 +356,7 @@ const generatedSuggestions = generateDomainSuggestions(ideas)
   }
 
   .source-label {
-    margin-top: auto;
-    padding-top: 1.25rem;
+    margin-top: 1.25rem;
     color: #8793a2;
     font-size: 0.75rem;
   }
@@ -183,6 +381,24 @@ const generatedSuggestions = generateDomainSuggestions(ideas)
     background: #1a2029;
     font-family: ui-monospace, monospace;
   }
+
+  .price-filter { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 0 0 1.5rem; color: #b8c1ce; }
+  .price-filter-field { display: grid; gap: 0.2rem; }
+  .price-filter label { font-weight: 700; }
+  .price-filter-field div { display: flex; width: min(100%, 14rem); gap: 0.4rem; align-items: center; margin-top: 0.2rem; }
+  .price-filter input { width: 100%; padding: 0.6rem; border: 1px solid #536579; border-radius: 0.5rem; background: #222832; color: #f1f3f6; }
+  .price-filter > p { flex-basis: 100%; margin: 0; font-size: 0.85rem; }
+  .domain-result { flex-basis: 100%; color: #b8c1ce; font: 0.85rem/1.4 system-ui, sans-serif; }
+  .buy-link { color: #83bdff; font: 0.85rem/1.4 system-ui, sans-serif; }
+  .check-button { margin-top: 1rem; padding: 0.7rem 1rem; border: 0; border-radius: 0.6rem; background: #18385a; color: #f1f3f6; font: inherit; font-weight: 700; cursor: pointer; }
+  .check-button:focus-visible, .price-filter input:focus-visible { outline: 3px solid #ff9b55; outline-offset: 2px; }
+  .check-button:disabled { opacity: 0.65; cursor: wait; }
+  .suggestions-placeholder { margin-top: 1rem !important; color: #8793a2 !important; font-size: 0.85rem; }
+  .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; color: #b8c1ce; }
+  .pagination select, .pagination button { padding: 0.55rem 0.75rem; border: 1px solid #536579; border-radius: 0.5rem; background: #222832; color: #f1f3f6; font: inherit; }
+  .pagination button { cursor: pointer; }
+  .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pagination :focus-visible { outline: 3px solid #ff9b55; outline-offset: 2px; }
 
   .domain-list small {
     color: #ff9b55;

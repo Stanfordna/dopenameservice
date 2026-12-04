@@ -1,10 +1,9 @@
 /**
- * Fetch up to five Ask HN stories and five Show HN stories.
+ * Fetch up to a requested number of Ask HN stories and Show HN stories.
  * Run with `node scripts/fetch-hn-stories.ts` from the project root.
  */
 const apiBaseUrl = 'https://hacker-news.firebaseio.com/v0'
 const hnPageBaseUrl = 'https://news.ycombinator.com'
-const batchSize = 5
 
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(`${apiBaseUrl}/${path}`, {
@@ -41,7 +40,7 @@ function isReadableStory(value: unknown): value is { id: number; title: string }
   )
 }
 
-export async function fetchHnStories(): Promise<{ askStories: HnStory[]; showStories: HnStory[] }> {
+export async function fetchHnStories(batchSize = 5): Promise<{ askStories: HnStory[]; showStories: HnStory[] }> {
   // Each endpoint returns an array of zero or more story IDs.
   const askStoryIds = await fetchJson('askstories.json') as number[]
   const showStoryIds = await fetchJson('showstories.json') as number[]

@@ -34,8 +34,8 @@ export const POST: APIRoute = async ({ request }) => {
     )
   }
 
-  const username = process.env.NAMECOM_USERNAME
-  const apiToken = process.env.NAMECOM_API_TOKEN
+  const username = process.env.NAMECOM_USERNAME ?? import.meta.env.NAMECOM_USERNAME
+  const apiToken = process.env.NAMECOM_API_TOKEN ?? import.meta.env.NAMECOM_API_TOKEN
 
   if (!username || !apiToken) {
     return Response.json({ error: 'Name.com API credentials are not configured.' }, { status: 500 })
@@ -63,7 +63,27 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    return Response.json(responseBody, {
+    const results =
+      typeof responseBody === 'object' && responseBody !== null && 'results' in responseBody &&
+      Array.isArray(responseBody.results)
+        ? responseBody.results
+        : []
+
+    const resultsWithPricing = await Promise.all(results.map(async (result: unknown) => {
+      if (typeof result !== 'object' || result === null || !('domainName' in result)) return result
+      const domainName = result.domainName
+      if (typeof domainName !== 'string' || !('purchasable' in result) || result.purchasable !== true) return result
+
+      const pricingResponse = await fetch(
+        `${nameComApiBaseUrl}/domains/${encodeURIComponent(domainName)}:getPricing?years=1`,
+        { headers: { Authorization: `Basic ${authorization}` }, signal: AbortSignal.timeout(12_000) },
+      )
+      if (!pricingResponse.ok) return result
+      const pricingBody: unknown = await pricingResponse.json()
+      return { ...result, pricing: pricingBody }
+    }))
+
+    return Response.json({ results: resultsWithPricing }, {
       headers: { 'Cache-Control': 'no-store' },
     })
   } catch {

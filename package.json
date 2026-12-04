@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build"
+    "restart": "astro dev --force",
+    "build": "astro build",
+    "snapshot:update": "node --env-file=.env scripts/update-project-snapshot.ts"
   },
   "dependencies": {
     "@astrojs/vercel": "^12.0.0",

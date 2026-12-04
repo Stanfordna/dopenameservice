@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-12-04T03:43:40.587Z",
+  "ideas": [
+    {
+      "itemId": 50724817,
+      "source": "Ask HN",
+      "url": "https://news.ycombinator.com/item?id=50724817",
+      "title": "YouTube Video Pipeline Tool",
+      "brief": "Build a web service that downloads, transcribes, and indexes YouTube video transcripts for easy searching and summarization.",
+      "hnTitle": "Best way to process a YouTube video/playlist on your website?",
+      "reason": "A practical web scraping and processing pipeline for media platforms.",
+      "suggestions": [
+        {
+          "domain": "tubeparse.io"
+        },
+        {
+          "domain": "vidpipe.dev"
+        },
+        {
+          "domain": "transcribex.ai"
+        }
+      ]
+    },
+    {
+      "itemId": 50735882,
+      "source": "Ask HN",
+      "url": "https://news.ycombinator.com/item?id=50735882",
+      "title": "Custom Minecraft Proxy Server",
+      "brief": "Develop a lightweight Minecraft server proxy in Go or Rust to inspect, modify, and route packet traffic between clients and servers.",
+      "hnTitle": "Ask HN: Could I make a better Minecraft proxy than Velocity?",
+      "reason": "Networking and protocol handling challenge ideal for a portfolio project.",
+      "suggestions": [
+        {
+          "domain": "craftproxy.net"
+        },
+        {
+          "domain": "packetroute.io"
+        },
+        {
+          "domain": "goserve.dev"
+        }
+      ]
+    },
+    {
+      "itemId": 50706368,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50706368",
+      "title": "Floor Plans as Code Compiler",
+      "brief": "Create a domain-specific language that parses architectural room layouts and compiles them into scalable vector graphics.",
+      "hnTitle": "Show HN: ArchLang – floor plans as code, compiled to SVG/DXF/PDF",
+      "reason": "Combines domain-specific languages with geometry and file generation.",
+      "suggestions": [
+        {
+          "domain": "floorcode.io"
+        },
+        {
+          "domain": "layoutsvg.dev"
+        },
+        {
+          "domain": "roomscript.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50746009,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50746009",
+      "title": "Lightweight Fleet Management Dashboard",
+      "brief": "Build a centralized dashboard and agent system to monitor configuration drift and execute updates across multiple remote servers.",
+      "hnTitle": "Show HN: Nixorium – NixOS fleet management, in daily use in my school's labs",
+      "reason": "Systems administration and orchestration tool suitable for DevOps portfolios.",
+      "suggestions": [
+        {
+          "domain": "fleetpulse.io"
+        },
+        {
+          "domain": "driftnode.dev"
+        },
+        {
+          "domain": "serverops.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50742379,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50742379",
+      "title": "High-Performance Data Decompressor",
+      "brief": "Implement a custom block-sorting or dictionary-based data decompression algorithm optimized for high execution speed.",
+      "hnTitle": "Show HN: misa77 – Up to 3x faster decompression than zstd, with better ratios",
+      "reason": "Data compression algorithm optimization project.",
+      "suggestions": [
+        {
+          "domain": "fastzip.io"
+        },
+        {
+          "domain": "blockdec.dev"
+        },
+        {
+          "domain": "speedunpack.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50749041,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50749041",
+      "title": "Set-Theoretic Type Validator",
+      "brief": "Develop a lightweight type validation library that precompiles schema definitions into efficient runtime assertion functions.",
+      "hnTitle": "Show HN: ArkType 3.0 – Set-theoretic precompiled TS validator",
+      "reason": "Type safety and parser compilation project for frontend developers.",
+      "suggestions": [
+        {
+          "domain": "typecheck.io"
+        },
+        {
+          "domain": "schemafast.dev"
+        },
+        {
+          "domain": "assertor.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50706875,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50706875",
+      "title": "Board Game Balance Simulator",
+      "brief": "Write a simulation engine that plays thousands of automated board game matches to evaluate win rates and identify balance flaws.",
+      "hnTitle": "Show HN: Simulating a 1975 dungeon board game to fix its class balance",
+      "reason": "Game balancing simulation using Monte Carlo or statistical methods.",
+      "suggestions": [
+        {
+          "domain": "gametest.io"
+        },
+        {
+          "domain": "simmatch.dev"
+        },
+        {
+          "domain": "boardrate.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50747906,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50747906",
+      "title": "Custom Trackpad Gesture Utility",
+      "brief": "Create a background desktop utility that maps multi-finger trackpad gestures to customizable application shortcuts and macros.",
+      "hnTitle": "Show HN: Even More Gestures – Mac trackpad gestures with presets for 60 apps",
+      "reason": "Desktop utility application focused on OS event handling.",
+      "suggestions": [
+        {
+          "domain": "gesturepad.io"
+        },
+        {
+          "domain": "swipekey.dev"
+        },
+        {
+          "domain": "macromap.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50735795,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50735795",
+      "title": "Open-Source Guitar Practice Studio",
+      "brief": "Build an audio application featuring stem separation capabilities and playback speed controls for practicing musicians.",
+      "hnTitle": "Show HN: Open-source guitar practice studio with stem extraction and NAM rigs",
+      "reason": "Audio processing application combining digital signal processing and UI design.",
+      "suggestions": [
+        {
+          "domain": "jamstudio.io"
+        },
+        {
+          "domain": "stemplay.dev"
+        },
+        {
+          "domain": "chordlab.net"
+        }
+      ]
+    },
+    {
+      "itemId": 50730306,
+      "source": "Show HN",
+      "url": "https://news.ycombinator.com/item?id=50730306",
+      "title": "GPU-Accelerated PDF Viewer",
+      "brief": "Develop a document viewer that offloads vector graphics and text rasterization directly to the graphics card using WebGL or OpenGL.",
+      "hnTitle": "Show HN: Pryzmera – Fast PDF viewer fully rendering on the GPU",
+      "reason": "Graphics programming project exploring GPU-accelerated document rendering.",
+      "suggestions": [
+        {
+          "domain": "gpuview.io"
+        },
+        {
+          "domain": "pdfrender.dev"
+        },
+        {
+          "domain": "vectorgl.net"
+        }
+      ]
+    }
+  ]
+}
