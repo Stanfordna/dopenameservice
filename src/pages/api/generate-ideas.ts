@@ -22,12 +22,15 @@ export const POST: APIRoute = async ({ request }) => {
   if (!apiKey) return Response.json({ error: 'Gemini is not configured on the server.' }, { status: 503 })
   recentRefreshes.set(clientKey, now)
 
+  let stage = 'fetching Hacker News stories'
   try {
     const stories = await fetchHnStories(25)
+    stage = 'generating project ideas with Gemini'
     const ideas = (await getProjectIdeas(stories, apiKey)).slice(0, 10)
     if (ideas.length < 10) {
       return Response.json({ error: `Only ${ideas.length} suitable stories were found. Try again later.` }, { status: 502 })
     }
+    stage = 'generating domain suggestions with Gemini'
     const generatedSuggestions = await generateDomainSuggestions(ideas, apiKey)
     const suggestionsById = new Map(generatedSuggestions.map((entry) => [entry.itemId, entry.suggestions]))
     return Response.json({
@@ -37,7 +40,12 @@ export const POST: APIRoute = async ({ request }) => {
       })),
     })
   } catch (error) {
-    console.error('Idea refresh failed:', error instanceof Error ? error.message : 'unknown error')
-    return Response.json({ error: 'Could not generate fresh ideas. Please try again.' }, { status: 502 })
+    const message = error instanceof Error ? error.message : 'unknown error'
+    const safeMessage = message.replaceAll(apiKey, '[redacted]')
+    console.error(`Idea refresh failed during ${stage}: ${safeMessage}`)
+    const userMessage = import.meta.env.DEV
+      ? `Could not generate fresh ideas while ${stage}: ${safeMessage}`
+      : 'Could not generate fresh ideas. Please try again.'
+    return Response.json({ error: userMessage }, { status: 502 })
   }
 }
