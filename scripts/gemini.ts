@@ -3,6 +3,7 @@ const geminiModel = 'gemini-3.5-flash-lite'
 
 type GeminiResponse = {
   candidates?: Array<{
+    finishReason?: string
     content?: {
       parts?: Array<{ text?: string }>
     }
@@ -36,7 +37,11 @@ export async function generateGeminiJson<T>(
   }
 
   const result = await response.json() as GeminiResponse
-  const generatedText = result.candidates?.[0]?.content?.parts
+  const candidate = result.candidates?.[0]
+  if (candidate?.finishReason === 'MAX_TOKENS') {
+    throw new Error('Gemini reached the output token limit before completing its JSON response')
+  }
+  const generatedText = candidate?.content?.parts
     ?.map((part) => part.text ?? '')
     .join('')
 
@@ -44,5 +49,9 @@ export async function generateGeminiJson<T>(
     throw new Error('Gemini returned no generated text')
   }
 
-  return JSON.parse(generatedText) as T
+  try {
+    return JSON.parse(generatedText) as T
+  } catch {
+    throw new Error('Gemini returned invalid JSON')
+  }
 }

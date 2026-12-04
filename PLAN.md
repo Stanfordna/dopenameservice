@@ -40,6 +40,8 @@ Help university students find a portfolio project and a memorable domain name fo
 
 - Host the Astro site on Vercel and use `dns.nicholasstanford.dev` as its public address. The Name.com CNAME is configured; verify the domain resolves to the Vercel project.
 - Keep Name.com and Gemini credentials in environment variables, available only to server-side code and the snapshot updater.
+- Use Google AI Studio's experimental monthly Gemini spend cap as the cost guardrail instead of adding Upstash; target $9 per month to stay below the $10 monthly allowance.
+- The experimental cap may allow overages while usage is processed (up to about ten minutes); check the Spend page periodically. Upstash Redis remains an option if we later need an app-enforced shared request-count limit.
 - Keep a committed ten-item generated snapshot as the default for page loads in development and production.
 - Offer an explicit refresh action that fetches a larger Hacker News batch and calls Gemini server-side; refreshed results apply only to that visit and do not overwrite the shared snapshot.
 - Update the committed snapshot only with the explicit `npm run snapshot:update` command.

@@ -26,9 +26,9 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     const stories = await fetchHnStories(25)
     stage = 'generating project ideas with Gemini'
-    const ideas = (await getProjectIdeas(stories, apiKey)).slice(0, 10)
-    if (ideas.length < 10) {
-      return Response.json({ error: `Only ${ideas.length} suitable stories were found. Try again later.` }, { status: 502 })
+    const ideas = await getProjectIdeas(stories, apiKey)
+    if (ideas.length === 0) {
+      return Response.json({ error: 'No suitable stories were found. Try again later.' }, { status: 502 })
     }
     stage = 'generating domain suggestions with Gemini'
     const generatedSuggestions = await generateDomainSuggestions(ideas, apiKey)

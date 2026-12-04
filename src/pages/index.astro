@@ -169,6 +169,8 @@ const ideas = snapshot.ideas
   maximumRenewalPrice?.addEventListener('input', applyPriceFilters)
 
   const projectCards = [...document.querySelectorAll<HTMLElement>('[data-project-card]')]
+  const cardTemplate = projectCards[0]
+  const domainRowTemplate = cardTemplate?.querySelector<HTMLElement>('[data-domain-row]')
   const pageSizeSelect = document.querySelector<HTMLSelectElement>('#page-size')
   const pageStatus = document.querySelector<HTMLElement>('#page-status')
   const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')
@@ -186,20 +188,48 @@ const ideas = snapshot.ideas
       const body = await response.json()
       if (!response.ok) throw new Error(body.error ?? 'Could not generate fresh ideas.')
       const grid = document.querySelector<HTMLElement>('#idea-grid')!
-      grid.replaceChildren(...body.ideas.map((idea: { itemId: number; title: string; brief: string; url: string; source: string; hnTitle: string; suggestions: { domain: string }[] }, index: number) => {
-        const card = document.createElement('article'); card.className = 'idea-card'; card.dataset.projectCard = ''; card.dataset.itemId = String(idea.itemId)
-        const badge = document.createElement('span'); badge.className = 'card-index'; badge.textContent = String(index + 1).padStart(2, '0')
-        const title = document.createElement('h2'); title.textContent = idea.title
-        const brief = document.createElement('p'); brief.textContent = idea.brief
-        const link = document.createElement('a'); link.href = idea.url; link.textContent = 'Read the HN discussion ↗'
-        const source = document.createElement('span'); source.className = 'source-label'; source.textContent = `${idea.source}: ${idea.hnTitle}`
-        const list = document.createElement('ul'); list.className = 'domain-list'; list.setAttribute('aria-label', 'Suggested domain names')
-        for (const suggestion of idea.suggestions ?? []) { const row = document.createElement('li'); row.dataset.domainRow = ''; row.dataset.domain = suggestion.domain; const name = document.createElement('span'); name.className = 'domain-name'; name.textContent = suggestion.domain; const result = document.createElement('span'); result.className = 'domain-result'; result.setAttribute('aria-live', 'polite'); row.append(name, result); list.append(row) }
-        const check = document.createElement('button'); check.type = 'button'; check.className = 'check-button'; check.dataset.checkDomains = ''; check.textContent = 'Check availability'
-        card.append(badge, title, brief, link, source, list, check)
-        return card
-      }))
-      projectCards.splice(0, projectCards.length, ...grid.querySelectorAll<HTMLElement>('[data-project-card]'))
+      const refreshedIdeas: { itemId: number; title: string; brief: string; url: string; source: string; hnTitle: string; suggestions: { domain: string }[] }[] = body.ideas
+      if (!cardTemplate) throw new Error('No project card is available as a layout template.')
+
+      while (projectCards.length < refreshedIdeas.length) {
+        const newCard = cardTemplate.cloneNode(true) as HTMLElement
+        grid.append(newCard)
+        projectCards.push(newCard)
+      }
+      while (projectCards.length > refreshedIdeas.length) projectCards.pop()!.remove()
+
+      refreshedIdeas.forEach((idea, index) => {
+        const card = projectCards[index]
+        card.dataset.itemId = String(idea.itemId)
+        card.querySelector<HTMLElement>('.card-index')!.textContent = String(index + 1).padStart(2, '0')
+        card.querySelector('h2')!.textContent = idea.title
+        card.querySelector('p')!.textContent = idea.brief
+        const discussionLink = card.querySelector<HTMLAnchorElement>('a')!
+        discussionLink.href = idea.url
+        discussionLink.firstChild!.textContent = 'Read the HN discussion '
+        card.querySelector<HTMLElement>('.source-label')!.textContent = `${idea.source}: ${idea.hnTitle}`
+
+        const list = card.querySelector<HTMLUListElement>('.domain-list')!
+        const suggestions = idea.suggestions ?? []
+        list.replaceChildren(...suggestions.map(({ domain }) => {
+          if (!domainRowTemplate) throw new Error('No domain row is available as a layout template.')
+          const row = domainRowTemplate.cloneNode(true) as HTMLElement
+          row.dataset.domain = domain
+          row.hidden = false
+          row.removeAttribute('data-available')
+          row.removeAttribute('data-price')
+          row.removeAttribute('data-renewal-price')
+          row.querySelector<HTMLElement>('.domain-name')!.textContent = domain
+          row.querySelector<HTMLElement>('.domain-result')!.textContent = ''
+          row.querySelector('.buy-link')?.remove()
+          return row
+        }))
+
+        const checkButton = card.querySelector<HTMLButtonElement>('[data-check-domains]')
+        const placeholder = card.querySelector<HTMLElement>('.suggestions-placeholder')
+        if (checkButton) checkButton.hidden = suggestions.length === 0
+        if (placeholder) placeholder.hidden = suggestions.length > 0
+      })
       currentPage = 1; renderPage()
       if (refreshStatus) refreshStatus.textContent = 'Fresh ideas generated for this visit. The saved snapshot is unchanged.'
     } catch (error) {
